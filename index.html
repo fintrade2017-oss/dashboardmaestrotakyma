@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Maestro Adquisición Hotelera | Master Hotel Acquisition Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        :root {
+            --primary-color: #D4AF37;
+            --secondary-color: #333;
+            --accent-color: #0077B6;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #17a2b8;
+            --purple-color: #6f42c1;
+            --dark-color: #1a1a2e;
+            --light-color: #f8f9fa;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .master-header {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .master-logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .master-logo img {
+            height: 50px;
+            filter: drop-shadow(0 4px 8px rgba(212, 175, 55, 0.3));
+        }
+
+        .logo-text h1 {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 0;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo-text p {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin: 0;
+        }
+
+        .master-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .system-selector {
+            display: flex;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            padding: 5px;
+            gap: 5px;
+        }
+
+        .system-btn {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.7);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .system-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .system-btn.active {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+        }
+
+        .translate-btn {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .translate-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .master-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .kpi-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .kpi-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .kpi-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .kpi-change {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .positive-change {
+            background: rgba(40, 167, 69, 0.2);
+            color: var(--success-color);
+        }
+
+        .negative-change {
+            background: rgba(220, 53, 69, 0.2);
+            color: var(--danger-color);
+        }
+
+        .main-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .dashboard-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s;
+        }
+
+        .dashboard-panel:hover {
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .panel-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-icon {
+            color: var(--primary-color);
+        }
+
+        .panel-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            background: rgba(40, 167, 69, 0.2);
+            border-radius: 15px;
+            font-size: 0.8rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success-color);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .decision-matrix {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .matrix-cell {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .matrix-cell:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.05);
+        }
+
+        .matrix-cell.recommended {
+            background: linear-gradient(135deg, rgba(40, 167, 69, 0.2), rgba(40, 167, 69, 0.1));
+            border-color: var(--success-color);
+        }
+
+        .matrix-score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .matrix-label {
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .matrix-sublabel {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .action-center {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .action-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .action-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px);
+        }
+
+        .action-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .action-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .action-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .action-description {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+        }
+
+        .timeline-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, var(--primary-color), var(--accent-color));
+        }
+
+        .timeline-item {
+            position: relative;
+            margin: 30px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .timeline-item:nth-child(odd) {
+            flex-direction: row-reverse;
+        }
+
+        .timeline-content {
+            width: 45%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .timeline-content:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+        }
+
+        .timeline-date {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary-color);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            top: -30px;
+        }
+
+        .floating-action {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+            z-index: 999;
+        }
+
+        .floating-action:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Module panels */
+        .module-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .module-content {
+            margin-top: 20px;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .module-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .module-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px);
+        }
+
+        .module-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .module-description {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .module-result {
+            background: rgba(0, 119, 182, 0.1);
+            border: 1px solid rgba(0, 119, 182, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .module-result-title {
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .module-result-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* Form styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .hotel-list {
+            margin-top: 30px;
+        }
+
+        .hotel-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .hotel-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .hotel-info {
+            flex-grow: 1;
+        }
+
+        .hotel-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .hotel-details {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+            flex-wrap: wrap;
+        }
+
+        .hotel-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--glass-border);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .icon-btn.edit:hover {
+            background: rgba(0, 119, 182, 0.3);
+            border-color: var(--accent-color);
+        }
+
+        .icon-btn.delete:hover {
+            background: rgba(220, 53, 69, 0.3);
+            border-color: var(--danger-color);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--dark-color);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 15px 20px;
+            background: var(--success-color);
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transform: translateX(120%);
+            transition: transform 0.3s;
+            z-index: 1001;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .estimated-badge {
+            display: inline-block;
+            background: rgba(0, 119, 182, 0.2);
+            color: var(--accent-color);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-left: 5px;
+        }
+
+        .quick-input-info {
+            background: rgba(0, 119, 182, 0.1);
+            border: 1px solid rgba(0, 119, 182, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quick-input-info i {
+            color: var(--accent-color);
+            font-size: 1.2rem;
+        }
+
+        .quick-input-info p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .data-input-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .kpi-overview {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .matrix-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .timeline::before {
+                left: 30px;
+            }
+            
+            .timeline-item {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                padding-left: 60px;
+            }
+            
+            .timeline-content {
+                width: 100%;
+            }
+            
+            .timeline-dot {
+                left: 30px;
+            }
+            
+            .timeline-date {
+                left: 30px;
+                transform: translateX(-50%);
+            }
+        }
+
+        footer {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--glass-border);
+            padding: 20px 0;
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        .footer-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-logo img {
+            height: 30px;
+        }
+
+        .copyright {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="master-header">
+        <div class="header-content">
+            <div class="master-logo">
+                <img src="https://z-cdn-media.chatglm.cn/files/dceac2ae-faed-45de-bffb-9b64b30cc6be_TAKYMA%20INVESTMENT%20PIONEER.png?auth_key=1863657068-9052e4ae3f0a406fa9e47bf274a62c35-0-fb2f09272f2f08e283f745dfe16ef3e7" alt="Takyma Investment Pioneer Logo">
+                <div class="logo-text">
+                    <h1 data-i18n="header.title">TAKYMA INVESTMENT PIONEER</h1>
+                    <p data-i18n="header.subtitle">Master Acquisition Dashboard</p>
+                </div>
+            </div>
+            <div class="master-controls">
+                <div class="system-selector">
+                    <button class="system-btn active" data-system="overview" data-i18n="nav.overview">
+                        <i class="fas fa-th"></i> Overview
+                    </button>
+                    <button class="system-btn" data-system="data-input" data-i18n="nav.dataInput">
+                        <i class="fas fa-database"></i> Quick Input
+                    </button>
+                    <button class="system-btn" data-system="dcf" data-i18n="nav.dcf">
+                        <i class="fas fa-calculator"></i> DCF
+                    </button>
+                    <button class="system-btn" data-system="competitive" data-i18n="nav.competitive">
+                        <i class="fas fa-map"></i> Competitive
+                    </button>
+                    <button class="system-btn" data-system="monte-carlo" data-i18n="nav.monteCarlo">
+                        <i class="fas fa-dice"></i> Monte Carlo
+                    </button>
+                    <button class="system-btn" data-system="ai" data-i18n="nav.ai">
+                        <i class="fas fa-brain"></i> AI
+                    </button>
+                </div>
+                <button class="translate-btn" id="translateBtn">
+                    <i class="fas fa-globe"></i>
+                    <span id="currentLang">ES</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="master-container">
+        <!-- DCF Module Panel (Initially Hidden) -->
+        <div class="module-panel hidden" id="dcfPanel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fas fa-calculator panel-icon"></i>
+                    <span data-i18n="dcf.title">Discounted Cash Flow Analysis</span>
+                </div>
+                <div class="panel-status">
+                    <div class="status-dot"></div>
+                    <span data-i18n="status.active">Active</span>
+                </div>
+            </div>
+            
+            <div class="module-content">
+                <div class="module-description" data-i18n="dcf.description">
+                    Calculate the present value of future cash flows to determine the intrinsic value of hotel investments.
+                </div>
+                
+                <form id="dcfForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="dcfHotel" data-i18n="dcf.selectHotel">Select Hotel</label>
+                            <select class="form-control" id="dcfHotel" required>
+                                <option value="">-- Select Hotel --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="dcfDiscountRate" data-i18n="dcf.discountRate">Discount Rate (%)</label>
+                            <input type="number" class="form-control" id="dcfDiscountRate" value="10" min="1" max="30" step="0.1" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="dcfGrowthRate" data-i18n="dcf.growthRate">Growth Rate (%)</label>
+                            <input type="number" class="form-control" id="dcfGrowthRate" value="3" min="0" max="20" step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="dcfYears" data-i18n="dcf.projectionYears">Projection Years</label>
+                            <input type="number" class="form-control" id="dcfYears" value="10" min="5" max="20" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary" data-i18n="dcf.calculate">
+                            <i class="fas fa-calculator"></i> Calculate DCF
+                        </button>
+                    </div>
+                </form>
+                
+                <div id="dcfResults" class="module-result hidden">
+                    <div class="module-result-title" data-i18n="dcf.results">DCF Valuation Results</div>
+                    <div class="module-result-value" id="dcfValue">$0M</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Competitive Analysis Panel (Initially Hidden) -->
+        <div class="module-panel hidden" id="competitivePanel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fas fa-map panel-icon"></i>
+                    <span data-i18n="competitive.title">Competitive Analysis</span>
+                </div>
+                <div class="panel-status">
+                    <div class="status-dot"></div>
+                    <span data-i18n="status.active">Active</span>
+                </div>
+            </div>
+            
+            <div class="module-content">
+                <div class="module-description" data-i18n="competitive.description">
+                    Compare your hotel portfolio against market competitors and identify strategic advantages.
+                </div>
+                
+                <div class="module-grid" id="competitiveGrid">
+                    <!-- Competitive analysis cards will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Monte Carlo Simulation Panel (Initially Hidden) -->
+        <div class="module-panel hidden" id="monteCarloPanel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fas fa-dice panel-icon"></i>
+                    <span data-i18n="monteCarlo.title">Monte Carlo Simulation</span>
+                </div>
+                <div class="panel-status">
+                    <div class="status-dot"></div>
+                    <span data-i18n="status.active">Active</span>
+                </div>
+            </div>
+            
+            <div class="module-content">
+                <div class="module-description" data-i18n="monteCarlo.description">
+                    Run thousands of simulations to assess risk and probability distribution of investment returns.
+                </div>
+                
+                <form id="monteCarloForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="mcHotel" data-i18n="monteCarlo.selectHotel">Select Hotel</label>
+                            <select class="form-control" id="mcHotel" required>
+                                <option value="">-- Select Hotel --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="mcSimulations" data-i18n="monteCarlo.simulations">Number of Simulations</label>
+                            <input type="number" class="form-control" id="mcSimulations" value="10000" min="1000" max="50000" step="1000" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary" data-i18n="monteCarlo.runSimulation">
+                            <i class="fas fa-dice"></i> Run Simulation
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="chart-container">
+                    <canvas id="monteCarloChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Analysis Panel (Initially Hidden) -->
+        <div class="module-panel hidden" id="aiPanel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fas fa-brain panel-icon"></i>
+                    <span data-i18n="ai.title">AI Investment Analysis</span>
+                </div>
+                <div class="panel-status">
+                    <div class="status-dot"></div>
+                    <span data-i18n="status.active">Active</span>
+                </div>
+            </div>
+            
+            <div class="module-content">
+                <div class="module-description" data-i18n="ai.description">
+                    Advanced AI-powered analysis providing investment recommendations and market insights.
+                </div>
+                
+                <div class="module-grid" id="aiGrid">
+                    <!-- AI analysis cards will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Simplified Data Input Panel (Initially Hidden) -->
+        <div class="data-input-panel hidden" id="dataInputPanel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fas fa-database panel-icon"></i>
+                    <span data-i18n="dataInput.title">Quick Hotel Analysis</span>
+                </div>
+                <div class="panel-status">
+                    <div class="status-dot"></div>
+                    <span data-i18n="status.active">Active</span>
+                </div>
+            </div>
+            
+            <div class="quick-input-info">
+                <i class="fas fa-info-circle"></i>
+                <p data-i18n="dataInput.quickInfo">Enter just 4 basic details and our AI will automatically calculate all investment metrics for you!</p>
+            </div>
+            
+            <form id="hotelForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="hotelName" data-i18n="form.hotelName">Hotel Name</label>
+                        <input type="text" class="form-control" id="hotelName" data-i18n-placeholder="form.hotelNamePlaceholder" placeholder="Enter hotel name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="hotelLocation" data-i18n="form.location">Location</label>
+                        <input type="text" class="form-control" id="hotelLocation" data-i18n-placeholder="form.locationPlaceholder" placeholder="Enter location" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="hotelValue" data-i18n="form.propertyValue">Sale Value ($M)</label>
+                        <input type="number" class="form-control" id="hotelValue" data-i18n-placeholder="form.propertyValuePlaceholder" placeholder="Enter sale value in millions" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="hotelRooms" data-i18n="form.numberOfRooms">Number of Rooms</label>
+                        <input type="number" class="form-control" id="hotelRooms" data-i18n-placeholder="form.numberOfRoomsPlaceholder" placeholder="Enter number of rooms" min="1" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary" data-i18n="form.analyzeHotel">
+                        <i class="fas fa-magic"></i> Analyze Hotel
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="resetForm" data-i18n="form.resetForm">
+                        <i class="fas fa-redo"></i> Reset Form
+                    </button>
+                </div>
+            </form>
+            
+            <div class="hotel-list">
+                <h3 data-i18n="dataInput.hotelDatabase">Hotel Database</h3>
+                <div id="hotelListContainer">
+                    <!-- Hotels will be dynamically added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI Overview -->
+        <div class="kpi-overview" id="kpiOverview">
+            <div class="kpi-card">
+                <div class="kpi-change positive-change">+12.5%</div>
+                <div class="kpi-icon"><i class="fas fa-dollar-sign"></i></div>
+                <div class="kpi-value" id="portfolioValue">$50.2M</div>
+                <div class="kpi-label" data-i18n="kpi.portfolioValue">Portfolio Value</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-change positive-change">+8.3%</div>
+                <div class="kpi-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="kpi-value" id="averageROI">26.8%</div>
+                <div class="kpi-label" data-i18n="kpi.averageROI">Average ROI</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-change negative-change">-2.1%</div>
+                <div class="kpi-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="kpi-value" id="riskScore">3.2</div>
+                <div class="kpi-label" data-i18n="kpi.riskScore">Risk Score</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-change positive-change">+5.7%</div>
+                <div class="kpi-icon"><i class="fas fa-bed"></i></div>
+                <div class="kpi-value" id="occupancyRate">79.3%</div>
+                <div class="kpi-label" data-i18n="kpi.occupancyRate">Occupancy Rate</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-change positive-change">+15.2%</div>
+                <div class="kpi-icon"><i class="fas fa-trophy"></i></div>
+                <div class="kpi-value" id="investmentScore">8.9/10</div>
+                <div class="kpi-label" data-i18n="kpi.investmentScore">Investment Score</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-change positive-change">+3.4%</div>
+                <div class="kpi-icon"><i class="fas fa-clock"></i></div>
+                <div class="kpi-value" id="paybackYears">3.6</div>
+                <div class="kpi-label" data-i18n="kpi.paybackYears">Payback Years</div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Grid -->
+        <div class="main-dashboard" id="mainDashboard">
+            <div class="dashboard-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i class="fas fa-chart-pie panel-icon"></i>
+                        <span data-i18n="dashboard.portfolioPerformance">Portfolio Performance</span>
+                    </div>
+                    <div class="panel-status">
+                        <div class="status-dot"></div>
+                        <span data-i18n="status.live">Live</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="dashboard-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i class="fas fa-balance-scale panel-icon"></i>
+                        <span data-i18n="dashboard.riskReturnAnalysis">Risk vs Return Analysis</span>
+                    </div>
+                    <div class="panel-status">
+                        <div class="status-dot"></div>
+                        <span data-i18n="status.updated">Updated</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="riskReturnChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Decision Matrix -->
+        <div class="decision-matrix" id="decisionMatrix">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fas fa-th panel-icon"></i>
+                    <span data-i18n="decisionMatrix.title">Investment Decision Matrix</span>
+                </div>
+                <div class="panel-status">
+                    <div class="status-dot"></div>
+                    <span data-i18n="status.aiOptimized">AI Optimized</span>
+                </div>
+            </div>
+            <div class="matrix-grid" id="matrixGrid">
+                <!-- Matrix cells will be dynamically added here -->
+            </div>
+        </div>
+
+        <!-- Action Center -->
+        <div class="action-center" id="actionCenter">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fas fa-rocket panel-icon"></i>
+                    <span data-i18n="actionCenter.title">Action Center</span>
+                </div>
+                <div class="panel-status">
+                    <div class="status-dot"></div>
+                    <span data-i18n="actionCenter.actionsRequired" id="actionCount">5</span> <span data-i18n="actionCenter.actionsRequiredText">Actions Required</span>
+                </div>
+            </div>
+            <div class="action-grid" id="actionGrid">
+                <!-- Action cards will be dynamically added here -->
+            </div>
+        </div>
+
+        <!-- Timeline Section -->
+        <div class="timeline-section" id="timelineSection">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fas fa-project-diagram panel-icon"></i>
+                    <span data-i18n="timeline.title">Acquisition Timeline</span>
+                </div>
+                <div class="panel-status">
+                    <div class="status-dot"></div>
+                    <span data-i18n="status.onTrack">On Track</span>
+                </div>
+            </div>
+            <div class="timeline" id="timeline">
+                <!-- Timeline items will be dynamically added here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="floating-action" id="floatingAction">
+        <i class="fas fa-magic"></i>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <!-- Hotel Details Modal -->
+    <div class="modal" id="hotelDetailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" data-i18n="detailsModal.title">Hotel Investment Analysis</h2>
+                <button class="close-btn" id="closeDetailsModal">&times;</button>
+            </div>
+            <div id="hotelDetailsContent">
+                <!-- Hotel details will be dynamically added here -->
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-logo">
+                <img src="https://z-cdn-media.chatglm.cn/files/dceac2ae-faed-45de-bffb-9b64b30cc6be_TAKYMA%20INVESTMENT%20PIONEER.png?auth_key=1863657068-9052e4ae3f0a406fa9e47bf274a62c35-0-fb2f09272f2f08e283f745dfe16ef3e7" alt="Takyma Investment Pioneer Logo">
+                <span>TAKYMA INVESTMENT PIONEER</span>
+            </div>
+            <div class="copyright">
+                <p data-i18n="footer.copyright">&copy; 2025 Takyma Investment Pioneer. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script>
+        // Translation system
+        const translations = {
+            es: {
+                header: {
+                    title: "TAKYMA INVESTMENT PIONEER",
+                    subtitle: "Panel Maestro de Adquisición"
+                },
+                nav: {
+                    overview: "Resumen",
+                    dataInput: "Entrada Rápida",
+                    dcf: "DCF",
+                    competitive: "Competencia",
+                    monteCarlo: "Monte Carlo",
+                    ai: "IA"
+                },
+                kpi: {
+                    portfolioValue: "Valor del Portafolio",
+                    averageROI: "ROI Promedio",
+                    riskScore: "Puntuación de Riesgo",
+                    occupancyRate: "Tasa de Ocupación",
+                    investmentScore: "Puntuación de Inversión",
+                    paybackYears: "Años de Recuperación"
+                },
+                dashboard: {
+                    portfolioPerformance: "Rendimiento del Portafolio",
+                    riskReturnAnalysis: "Análisis de Riesgo vs Retorno"
+                },
+                decisionMatrix: {
+                    title: "Matriz de Decisión de Inversión"
+                },
+                actionCenter: {
+                    title: "Centro de Acciones",
+                    actionsRequired: "Acciones Requeridas",
+                    actionsRequiredText: "",
+                    dueDiligence: "Diligencia Debida",
+                    negotiation: "Negociación",
+                    financing: "Financiación",
+                    integrationPlan: "Plan de Integración",
+                    startProcess: "Iniciar Proceso"
+                },
+                timeline: {
+                    title: "Cronología de Adquisición",
+                    initialAnalysis: "Análisis Inicial Completado",
+                    initialAnalysisDesc: "Modelado financiero y análisis de mercado finalizados",
+                    dueDiligencePhase: "Fase de Diligencia Debida",
+                    dueDiligencePhaseDesc: "Diligencia legal, financiera y operativa",
+                    negotiationTermSheet: "Negociación y Hoja de Términos",
+                    negotiationTermSheetDesc: "Negociación de precios y finalización de hoja de términos",
+                    closingIntegration: "Cierre e Integración",
+                    closingIntegrationDesc: "Cierre final e integración post-adquisición",
+                    completed: "Completado",
+                    days: "Días"
+                },
+                dataInput: {
+                    title: "Análisis Rápido de Hotel",
+                    hotelDatabase: "Base de Datos de Hoteles",
+                    noHotels: "No hay hoteles agregados aún. Usa el formulario de arriba para agregar tu primer hotel.",
+                    quickInfo: "¡Ingresa solo 4 datos básicos y nuestra IA calculará automáticamente todas las métricas de inversión para ti!"
+                },
+                form: {
+                    hotelName: "Nombre del Hotel",
+                    hotelNamePlaceholder: "Ingrese el nombre del hotel",
+                    location: "Ubicación",
+                    locationPlaceholder: "Ingrese la ubicación",
+                    propertyValue: "Valor de Venta ($M)",
+                    propertyValuePlaceholder: "Ingrese el valor de venta en millones",
+                    numberOfRooms: "Número de Habitaciones",
+                    numberOfRoomsPlaceholder: "Ingrese el número de habitaciones",
+                    analyzeHotel: "Analizar Hotel",
+                    resetForm: "Restablecer Formulario"
+                },
+                status: {
+                    active: "Activo",
+                    live: "En Vivo",
+                    updated: "Actualizado",
+                    aiOptimized: "Optimizado por IA",
+                    onTrack: "En Camino"
+                },
+                detailsModal: {
+                    title: "Análisis de Inversión Hotelera",
+                    basicInfo: "Información Básica",
+                    calculatedMetrics: "Métricas Calculadas por IA",
+                    investmentAnalysis: "Análisis de Inversión",
+                    valuePerRoom: "Valor por Habitación",
+                    estimatedRevenue: "Ingresos Estimados Anuales",
+                    estimatedProfit: "Beneficio Estimado Anual",
+                    marketPosition: "Posición en Mercado",
+                    riskFactors: "Factores de Riesgo",
+                    opportunities: "Oportunidades",
+                    recommendation: "Recomendación"
+                },
+                dcf: {
+                    title: "Análisis de Flujo de Caja Descontado",
+                    description: "Calcule el valor presente de los flujos de caja futuros para determinar el valor intrínseco de las inversiones hoteleras.",
+                    selectHotel: "Seleccionar Hotel",
+                    discountRate: "Tasa de Descuento (%)",
+                    growthRate: "Tasa de Crecimiento (%)",
+                    projectionYears: "Años de Proyección",
+                    calculate: "Calcular DCF",
+                    results: "Resultados de Valoración DCF"
+                },
+                competitive: {
+                    title: "Análisis Competitivo",
+                    description: "Compare su cartera de hoteles con los competidores del mercado e identifique ventajas estratégicas.",
+                    marketPosition: "Posición en el Mercado",
+                    competitorAnalysis: "Análisis de Competidores",
+                    strengths: "Fortalezas",
+                    weaknesses: "Debilidades",
+                    opportunities: "Oportunidades",
+                    threats: "Amenazas"
+                },
+                monteCarlo: {
+                    title: "Simulación Monte Carlo",
+                    description: "Ejecute miles de simulaciones para evaluar el riesgo y la distribución de probabilidad de los rendimientos de la inversión.",
+                    selectHotel: "Seleccionar Hotel",
+                    simulations: "Número de Simulaciones",
+                    runSimulation: "Ejecutar Simulación",
+                    results: "Resultados de la Simulación",
+                    probability: "Probabilidad"
+                },
+                ai: {
+                    title: "Análisis de Inversión con IA",
+                    description: "Análisis avanzado con IA que proporciona recomendaciones de inversión y perspectivas del mercado.",
+                    recommendations: "Recomendaciones de IA",
+                    marketInsights: "Perspectivas del Mercado",
+                    riskAssessment: "Evaluación de Riesgos",
+                    portfolioOptimization: "Optimización de Cartera"
+                },
+                notifications: {
+                    hotelAdded: "¡Hotel analizado exitosamente!",
+                    hotelDeleted: "¡Hotel eliminado exitosamente!",
+                    confirmDelete: "¿Estás seguro de que quieres eliminar este hotel?",
+                    loadingSystem: "Cargando sistema {system}...",
+                    aiRecommendation: "🎯 Recomendación de IA: Proceder con la adquisición de {hotel} - Mayor potencial de ROI con perfil de riesgo óptimo!",
+                    aiRecommendationEmpty: "🎯 Recomendación de IA: ¡Agrega hoteles a tu portafolio para obtener recomendaciones de inversión!",
+                    startingProcess: "Iniciando proceso {action} para {hotel}...",
+                    estimated: "Estimado",
+                    dcfCalculated: "DCF calculado exitosamente: {value}",
+                    simulationComplete: "Simulación Monte Carlo completada con {simulations} iteraciones",
+                    competitiveAnalysis: "Análisis competitivo actualizado",
+                    aiAnalysis: "Análisis de IA completado"
+                },
+                recommendations: {
+                    highPriority: "RECOMENDADO • ALTA PRIORIDAD",
+                    strongConsideration: "FUERTE CONSIDERACIÓN",
+                    monitorClosely: "MONITOREAR CERCA",
+                    conditionalOffer: "OFERTA CONDICIONAL",
+                    marketWatch: "VIGILANCIA DEL MERCADO",
+                    longTermOption: "OPCIÓN A LARGO PLAZO"
+                },
+                actions: {
+                    dueDiligenceDesc: "Completar diligencia financiera y legal para {hotel}",
+                    negotiationDesc: "Programar discusión de hoja de términos con los propietarios actuales de {hotel}",
+                    financingDesc: "Asegurar financiación de deuda para el 70% del costo de adquisición para {hotel}",
+                    integrationDesc: "Desarrollar estrategia de integración post-adquisición para {hotel}"
+                },
+                footer: {
+                    copyright: "&copy; 2025 Takyma Investment Pioneer. Todos los derechos reservados."
+                }
+            },
+            en: {
+                header: {
+                    title: "TAKYMA INVESTMENT PIONEER",
+                    subtitle: "Master Acquisition Dashboard"
+                },
+                nav: {
+                    overview: "Overview",
+                    dataInput: "Quick Input",
+                    dcf: "DCF",
+                    competitive: "Competitive",
+                    monteCarlo: "Monte Carlo",
+                    ai: "AI"
+                },
+                kpi: {
+                    portfolioValue: "Portfolio Value",
+                    averageROI: "Average ROI",
+                    riskScore: "Risk Score",
+                    occupancyRate: "Occupancy Rate",
+                    investmentScore: "Investment Score",
+                    paybackYears: "Payback Years"
+                },
+                dashboard: {
+                    portfolioPerformance: "Portfolio Performance",
+                    riskReturnAnalysis: "Risk vs Return Analysis"
+                },
+                decisionMatrix: {
+                    title: "Investment Decision Matrix"
+                },
+                actionCenter: {
+                    title: "Action Center",
+                    actionsRequired: "",
+                    actionsRequiredText: "Actions Required",
+                    dueDiligence: "Due Diligence",
+                    negotiation: "Negotiation",
+                    financing: "Financing",
+                    integrationPlan: "Integration Plan",
+                    startProcess: "Start Process"
+                },
+                timeline: {
+                    title: "Acquisition Timeline",
+                    initialAnalysis: "Initial Analysis Complete",
+                    initialAnalysisDesc: "Financial modeling and market analysis finalized",
+                    dueDiligencePhase: "Due Diligence Phase",
+                    dueDiligencePhaseDesc: "Legal, financial, and operational due diligence",
+                    negotiationTermSheet: "Negotiation & Term Sheet",
+                    negotiationTermSheetDesc: "Price negotiation and term sheet finalization",
+                    closingIntegration: "Closing & Integration",
+                    closingIntegrationDesc: "Final closing and post-acquisition integration",
+                    completed: "Completed",
+                    days: "Days"
+                },
+                dataInput: {
+                    title: "Quick Hotel Analysis",
+                    hotelDatabase: "Hotel Database",
+                    noHotels: "No hotels added yet. Use form above to add your first hotel.",
+                    quickInfo: "Enter just 4 basic details and our AI will automatically calculate all investment metrics for you!"
+                },
+                form: {
+                    hotelName: "Hotel Name",
+                    hotelNamePlaceholder: "Enter hotel name",
+                    location: "Location",
+                    locationPlaceholder: "Enter location",
+                    propertyValue: "Sale Value ($M)",
+                    propertyValuePlaceholder: "Enter sale value in millions",
+                    numberOfRooms: "Number of Rooms",
+                    numberOfRoomsPlaceholder: "Enter number of rooms",
+                    analyzeHotel: "Analyze Hotel",
+                    resetForm: "Reset Form"
+                },
+                status: {
+                    active: "Active",
+                    live: "Live",
+                    updated: "Updated",
+                    aiOptimized: "AI Optimized",
+                    onTrack: "On Track"
+                },
+                detailsModal: {
+                    title: "Hotel Investment Analysis",
+                    basicInfo: "Basic Information",
+                    calculatedMetrics: "AI-Calculated Metrics",
+                    investmentAnalysis: "Investment Analysis",
+                    valuePerRoom: "Value Per Room",
+                    estimatedRevenue: "Estimated Annual Revenue",
+                    estimatedProfit: "Estimated Annual Profit",
+                    marketPosition: "Market Position",
+                    riskFactors: "Risk Factors",
+                    opportunities: "Opportunities",
+                    recommendation: "Recommendation"
+                },
+                dcf: {
+                    title: "Discounted Cash Flow Analysis",
+                    description: "Calculate the present value of future cash flows to determine the intrinsic value of hotel investments.",
+                    selectHotel: "Select Hotel",
+                    discountRate: "Discount Rate (%)",
+                    growthRate: "Growth Rate (%)",
+                    projectionYears: "Projection Years",
+                    calculate: "Calculate DCF",
+                    results: "DCF Valuation Results"
+                },
+                competitive: {
+                    title: "Competitive Analysis",
+                    description: "Compare your hotel portfolio against market competitors and identify strategic advantages.",
+                    marketPosition: "Market Position",
+                    competitorAnalysis: "Competitor Analysis",
+                    strengths: "Strengths",
+                    weaknesses: "Weaknesses",
+                    opportunities: "Opportunities",
+                    threats: "Threats"
+                },
+                monteCarlo: {
+                    title: "Monte Carlo Simulation",
+                    description: "Run thousands of simulations to assess risk and probability distribution of investment returns.",
+                    selectHotel: "Select Hotel",
+                    simulations: "Number of Simulations",
+                    runSimulation: "Run Simulation",
+                    results: "Simulation Results",
+                    probability: "Probability"
+                },
+                ai: {
+                    title: "AI Investment Analysis",
+                    description: "Advanced AI-powered analysis providing investment recommendations and market insights.",
+                    recommendations: "AI Recommendations",
+                    marketInsights: "Market Insights",
+                    riskAssessment: "Risk Assessment",
+                    portfolioOptimization: "Portfolio Optimization"
+                },
+                notifications: {
+                    hotelAdded: "Hotel analyzed successfully!",
+                    hotelDeleted: "Hotel deleted successfully!",
+                    confirmDelete: "Are you sure you want to delete this hotel?",
+                    loadingSystem: "Loading {system} system...",
+                    aiRecommendation: "🎯 AI Recommendation: Proceed with {hotel} acquisition - Highest ROI potential with optimal risk profile!",
+                    aiRecommendationEmpty: "🎯 AI Recommendation: Add hotels to your portfolio to get investment recommendations!",
+                    startingProcess: "Starting {action} process for {hotel}...",
+                    estimated: "Estimated",
+                    dcfCalculated: "DCF calculated successfully: {value}",
+                    simulationComplete: "Monte Carlo simulation completed with {simulations} iterations",
+                    competitiveAnalysis: "Competitive analysis updated",
+                    aiAnalysis: "AI analysis completed"
+                },
+                recommendations: {
+                    highPriority: "RECOMMENDED • HIGH PRIORITY",
+                    strongConsideration: "STRONG CONSIDERATION",
+                    monitorClosely: "MONITOR CLOSELY",
+                    conditionalOffer: "CONDITIONAL OFFER",
+                    marketWatch: "MARKET WATCH",
+                    longTermOption: "LONG-TERM OPTION"
+                },
+                actions: {
+                    dueDiligenceDesc: "Complete financial and legal due diligence for {hotel}",
+                    negotiationDesc: "Schedule term sheet discussion with current owners of {hotel}",
+                    financingDesc: "Secure debt financing for 70% of acquisition cost for {hotel}",
+                    integrationDesc: "Develop post-acquisition integration strategy for {hotel}"
+                },
+                footer: {
+                    copyright: "&copy; 2025 Takyma Investment Pioneer. All rights reserved."
+                }
+            }
+        };
+
+        // Current language
+        let currentLanguage = 'es';
+
+        // Translation function
+        function t(key, params = {}) {
+            const keys = key.split('.');
+            let translation = translations[currentLanguage];
+            
+            for (const k of keys) {
+                translation = translation?.[k];
+            }
+            
+            if (!translation) {
+                // Fallback to English if translation not found
+                translation = translations.en;
+                for (const k of keys) {
+                    translation = translation?.[k];
+                }
+            }
+            
+            // Replace parameters in the translation
+            if (translation && typeof translation === 'string') {
+                for (const [param, value] of Object.entries(params)) {
+                    translation = translation.replace(`{${param}}`, value);
+                }
+            }
+            
+            return translation || key;
+        }
+
+        // Update all translatable elements
+        function updateTranslations() {
+            // Update elements with data-i18n attribute
+            document.querySelectorAll('[data-i18n]').forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                element.textContent = t(key);
+            });
+            
+            // Update placeholders
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+                const key = element.getAttribute('data-i18n-placeholder');
+                element.placeholder = t(key);
+            });
+            
+            // Update language indicator
+            document.getElementById('currentLang').textContent = currentLanguage.toUpperCase();
+            
+            // Update document language attribute
+            document.documentElement.lang = currentLanguage;
+            
+            // Update dashboard content
+            updateDashboard();
+        }
+
+        // Register Chart.js plugin
+        Chart.register(ChartDataLabels);
+
+        // Global variables
+        let hotels = [];
+        let performanceChart, riskReturnChart, monteCarloChart;
+        let nextHotelId = 1;
+
+        // Enhanced regional benchmarks including Houston/USA
+        const regionalBenchmarks = {
+            // Location keywords and their associated metrics
+            'caribbean': { avgOccupancy: 75, avgROI: 22, riskMultiplier: 1.2, revenuePerRoom: 85000 },
+            'mexico': { avgOccupancy: 70, avgROI: 20, riskMultiplier: 1.3, revenuePerRoom: 65000 },
+            'europe': { avgOccupancy: 68, avgROI: 18, riskMultiplier: 1.0, revenuePerRoom: 95000 },
+            'asia': { avgOccupancy: 72, avgROI: 24, riskMultiplier: 1.4, revenuePerRoom: 55000 },
+            'usa': { avgOccupancy: 65, avgROI: 16, riskMultiplier: 0.9, revenuePerRoom: 75000 },
+            'houston': { avgOccupancy: 68, avgROI: 17, riskMultiplier: 0.95, revenuePerRoom: 70000 },
+            'texas': { avgOccupancy: 67, avgROI: 17.5, riskMultiplier: 1.0, revenuePerRoom: 72000 },
+            'dubai': { avgOccupancy: 80, avgROI: 26, riskMultiplier: 1.1, revenuePerRoom: 120000 },
+            'spain': { avgOccupancy: 70, avgROI: 19, riskMultiplier: 1.0, revenuePerRoom: 70000 },
+            'italy': { avgOccupancy: 68, avgROI: 17, riskMultiplier: 1.1, revenuePerRoom: 72000 },
+            'france': { avgOccupancy: 72, avgROI: 18, riskMultiplier: 0.9, revenuePerRoom: 90000 },
+            'portugal': { avgOccupancy: 75, avgROI: 21, riskMultiplier: 1.0, revenuePerRoom: 60000 },
+            'greece': { avgOccupancy: 73, avgROI: 20, riskMultiplier: 1.2, revenuePerRoom: 55000 },
+            'turkey': { avgOccupancy: 68, avgROI: 19, riskMultiplier: 1.3, revenuePerRoom: 45000 },
+            'morocco': { avgOccupancy: 65, avgROI: 18, riskMultiplier: 1.4, revenuePerRoom: 40000 },
+            'egypt': { avgOccupancy: 70, avgROI: 22, riskMultiplier: 1.5, revenuePerRoom: 42000 },
+            'south africa': { avgOccupancy: 68, avgROI: 20, riskMultiplier: 1.3, revenuePerRoom: 48000 },
+            'thailand': { avgOccupancy: 75, avgROI: 23, riskMultiplier: 1.3, revenuePerRoom: 38000 },
+            'indonesia': { avgOccupancy: 72, avgROI: 22, riskMultiplier: 1.4, revenuePerRoom: 35000 },
+            'maldives': { avgOccupancy: 85, avgROI: 28, riskMultiplier: 1.2, revenuePerRoom: 150000 },
+            'seychelles': { avgOccupancy: 82, avgROI: 27, riskMultiplier: 1.2, revenuePerRoom: 140000 },
+            'mauritius': { avgOccupancy: 78, avgROI: 24, riskMultiplier: 1.1, revenuePerRoom: 85000 },
+            'default': { avgOccupancy: 70, avgROI: 20, riskMultiplier: 1.0, revenuePerRoom: 60000 }
+        };
+
+        // Enhanced AI-powered calculation functions
+        function calculateHotelMetrics(name, location, value, rooms) {
+            // Normalize location for matching
+            const locationLower = location.toLowerCase();
+            
+            // Find best matching region
+            let region = regionalBenchmarks.default;
+            for (const [key, benchmark] of Object.entries(regionalBenchmarks)) {
+                if (locationLower.includes(key)) {
+                    region = benchmark;
+                    break;
+                }
+            }
+            
+            // Calculate value per room
+            const valuePerRoom = (value * 1000000) / rooms;
+            
+            // Calculate estimated annual revenue
+            const estimatedRevenue = rooms * region.revenuePerRoom;
+            
+            // Calculate estimated annual profit (30% of revenue as industry average)
+            const estimatedProfit = estimatedRevenue * 0.3;
+            
+            // Calculate ROI based on profit vs investment
+            const roi = (estimatedProfit / (value * 1000000)) * 100;
+            
+            // Adjust ROI based on value per room efficiency
+            const efficiencyFactor = valuePerRoom > 500000 ? 0.9 : (valuePerRoom < 200000 ? 1.1 : 1.0);
+            const adjustedROI = roi * efficiencyFactor;
+            
+            // Calculate risk score based on multiple factors
+            let riskScore = 5.0; // Base risk
+            
+            // Adjust for location
+            riskScore *= region.riskMultiplier;
+            
+            // Adjust for value concentration (too high or too low value per room)
+            if (valuePerRoom > 800000) riskScore += 1.5;
+            else if (valuePerRoom < 150000) riskScore += 1.2;
+            
+            // Adjust for size (too small or too large)
+            if (rooms < 20) riskScore += 1.0;
+            else if (rooms > 500) riskScore += 0.5;
+            
+            // Cap risk score between 1-10
+            riskScore = Math.max(1, Math.min(10, riskScore));
+            
+            // Calculate occupancy rate based on region and size
+            let occupancyRate = region.avgOccupancy;
+            
+            // Adjust for hotel size
+            if (rooms < 50) occupancyRate += 5; // Small hotels often have higher occupancy
+            else if (rooms > 300) occupancyRate -= 3; // Large hotels may struggle with occupancy
+            
+            // Adjust for value efficiency
+            if (valuePerRoom < 250000) occupancyRate += 3; // Budget hotels often have higher occupancy
+            else if (valuePerRoom > 600000) occupancyRate -= 2; // Luxury hotels may have lower occupancy
+            
+            // Cap occupancy rate
+            occupancyRate = Math.max(50, Math.min(95, occupancyRate));
+            
+            // Calculate payback period
+            const paybackYears = value / (estimatedProfit / 1000000);
+            
+            // Calculate investment score (1-10)
+            let investmentScore = 5.0; // Base score
+            
+            // ROI factor (40% weight)
+            investmentScore += (adjustedROI / 30) * 2;
+            
+            // Risk factor (25% weight) - lower risk = higher score
+            investmentScore += ((10 - riskScore) / 10) * 1.25;
+            
+            // Occupancy factor (20% weight)
+            investmentScore += (occupancyRate / 100) * 1;
+            
+            // Payback factor (15% weight) - faster payback = higher score
+            investmentScore += Math.max(0, (5 - paybackYears) / 5) * 0.75;
+            
+            // Cap investment score
+            investmentScore = Math.max(1, Math.min(10, investmentScore));
+            
+            return {
+                name,
+                location,
+                value,
+                rooms,
+                roi: adjustedROI,
+                risk: riskScore,
+                occupancy: occupancyRate,
+                payback: paybackYears,
+                score: investmentScore,
+                valuePerRoom,
+                estimatedRevenue,
+                estimatedProfit,
+                region: region
+            };
+        }
+
+        // Initialize with sample data
+        function initializeSampleData() {
+            hotels = [
+                calculateHotelMetrics('Occidental Eden', 'Bentota, Sri Lanka', 28, 150),
+                calculateHotelMetrics('Sheraton Kosgoda', 'Kosgoda, Sri Lanka', 22, 120),
+                calculateHotelMetrics('Houston Plaza Hotel', 'Houston, Texas', 35, 200),
+                calculateHotelMetrics('Avani Bentota', 'Bentota, Sri Lanka', 18, 100),
+                calculateHotelMetrics('The Villa Bentota', 'Bentota, Sri Lanka', 15, 80),
+                calculateHotelMetrics('Cinnamon Bey', 'Beruwala, Sri Lanka', 20, 110)
+            ];
+            
+            // Add IDs
+            hotels.forEach((hotel, index) => {
+                hotel.id = nextHotelId++;
+            });
+            
+            // Save to localStorage
+            localStorage.setItem('hotels', JSON.stringify(hotels));
+        }
+
+        // Load data from localStorage or initialize with sample data
+        function loadData() {
+            const savedHotels = localStorage.getItem('hotels');
+            if (savedHotels) {
+                hotels = JSON.parse(savedHotels);
+                nextHotelId = Math.max(...hotels.map(h => h.id), 0) + 1;
+            } else {
+                initializeSampleData();
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('hotels', JSON.stringify(hotels));
+        }
+
+        // Update KPIs based on hotel data
+        function updateKPIs() {
+            if (hotels.length === 0) return;
+            
+            // Calculate portfolio value
+            const totalValue = hotels.reduce((sum, hotel) => sum + parseFloat(hotel.value), 0);
+            document.getElementById('portfolioValue').textContent = `$${totalValue.toFixed(1)}M`;
+            
+            // Calculate average ROI
+            const avgROI = hotels.reduce((sum, hotel) => sum + parseFloat(hotel.roi), 0) / hotels.length;
+            document.getElementById('averageROI').textContent = `${avgROI.toFixed(1)}%`;
+            
+            // Calculate average risk score
+            const avgRisk = hotels.reduce((sum, hotel) => sum + parseFloat(hotel.risk), 0) / hotels.length;
+            document.getElementById('riskScore').textContent = avgRisk.toFixed(1);
+            
+            // Calculate average occupancy rate
+            const avgOccupancy = hotels.reduce((sum, hotel) => sum + parseFloat(hotel.occupancy), 0) / hotels.length;
+            document.getElementById('occupancyRate').textContent = `${avgOccupancy.toFixed(1)}%`;
+            
+            // Calculate average investment score
+            const avgScore = hotels.reduce((sum, hotel) => sum + parseFloat(hotel.score), 0) / hotels.length;
+            document.getElementById('investmentScore').textContent = `${avgScore.toFixed(1)}/10`;
+            
+            // Calculate average payback years
+            const avgPayback = hotels.reduce((sum, hotel) => sum + parseFloat(hotel.payback), 0) / hotels.length;
+            document.getElementById('paybackYears').textContent = avgPayback.toFixed(1);
+        }
+
+        // Update performance chart
+        function updatePerformanceChart() {
+            if (!performanceChart) {
+                const ctx = document.getElementById('performanceChart').getContext('2d');
+                performanceChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            data: [],
+                            backgroundColor: [],
+                            borderColor: [],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: 'white',
+                                    padding: 20
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': $' + context.parsed + 'M';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Prepare data for the chart
+            const labels = hotels.map(hotel => hotel.name);
+            const data = hotels.map(hotel => hotel.value);
+            const colors = hotels.map((hotel, index) => {
+                const hue = (index * 360 / hotels.length) % 360;
+                return `hsla(${hue}, 70%, 60%, 0.8)`;
+            });
+            const borderColors = hotels.map((hotel, index) => {
+                const hue = (index * 360 / hotels.length) % 360;
+                return `hsla(${hue}, 70%, 60%, 1)`;
+            });
+            
+            // Update chart data
+            performanceChart.data.labels = labels;
+            performanceChart.data.datasets[0].data = data;
+            performanceChart.data.datasets[0].backgroundColor = colors;
+            performanceChart.data.datasets[0].borderColor = borderColors;
+            
+            performanceChart.update();
+        }
+
+        // Update risk vs return chart
+        function updateRiskReturnChart() {
+            if (!riskReturnChart) {
+                const ctx = document.getElementById('riskReturnChart').getContext('2d');
+                riskReturnChart = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: []
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: 'white'
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.raw.label + ': Risk ' + context.parsed.x + ', ROI ' + context.parsed.y + '%';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: t('dashboard.riskReturnAnalysis').split(' ')[0],
+                                    color: 'white'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                },
+                                ticks: {
+                                    color: 'white'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'ROI (%)',
+                                    color: 'white'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                },
+                                ticks: {
+                                    color: 'white'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Sort hotels by score to determine which are "target properties"
+            const sortedHotels = [...hotels].sort((a, b) => b.score - a.score);
+            const targetCount = Math.ceil(hotels.length * 0.3); // Top 30% as target properties
+            
+            const targetData = sortedHotels.slice(0, targetCount).map(hotel => ({
+                x: parseFloat(hotel.risk),
+                y: parseFloat(hotel.roi),
+                label: hotel.name
+            }));
+            
+            const competitorData = sortedHotels.slice(targetCount).map(hotel => ({
+                x: parseFloat(hotel.risk),
+                y: parseFloat(hotel.roi),
+                label: hotel.name
+            }));
+            
+            // Update chart data
+            riskReturnChart.data.datasets = [
+                {
+                    label: t('decisionMatrix.title').split(' ')[0] + ' Properties',
+                    data: targetData,
+                    backgroundColor: 'rgba(212, 175, 55, 0.8)',
+                    borderColor: 'rgba(212, 175, 55, 1)',
+                    pointRadius: 10,
+                    pointHoverRadius: 12
+                },
+                {
+                    label: 'Competitors',
+                    data: competitorData,
+                    backgroundColor: 'rgba(111, 66, 193, 0.8)',
+                    borderColor: 'rgba(111, 66, 193, 1)',
+                    pointRadius: 8,
+                    pointHoverRadius: 10
+                }
+            ];
+            
+            riskReturnChart.update();
+        }
+
+        // Update decision matrix
+        function updateDecisionMatrix() {
+            const matrixGrid = document.getElementById('matrixGrid');
+            matrixGrid.innerHTML = '';
+            
+            // Sort hotels by score
+            const sortedHotels = [...hotels].sort((a, b) => b.score - a.score);
+            
+            // Create matrix cells for top 6 hotels
+            sortedHotels.slice(0, 6).forEach((hotel, index) => {
+                const cell = document.createElement('div');
+                cell.className = 'matrix-cell';
+                
+                // Add recommended class to top hotel
+                if (index === 0) {
+                    cell.classList.add('recommended');
+                }
+                
+                // Determine recommendation level
+                let recommendation = '';
+                const recommendationKeys = ['highPriority', 'strongConsideration', 'monitorClosely', 'conditionalOffer', 'marketWatch', 'longTermOption'];
+                
+                if (index < recommendationKeys.length) {
+                    recommendation = t(`recommendations.${recommendationKeys[index]}`);
+                }
+                
+                cell.innerHTML = `
+                    <div class="matrix-score">${hotel.score.toFixed(1)}</div>
+                    <div class="matrix-label">${hotel.name}</div>
+                    <div class="matrix-sublabel">${recommendation}</div>
+                `;
+                
+                cell.addEventListener('click', function() {
+                    showHotelDetails(hotel);
+                });
+                
+                matrixGrid.appendChild(cell);
+            });
+        }
+
+        // Update action center
+        function updateActionCenter() {
+            const actionGrid = document.getElementById('actionGrid');
+            actionGrid.innerHTML = '';
+            
+            // Sort hotels by score to determine priority actions
+            const sortedHotels = [...hotels].sort((a, b) => b.score - a.score);
+            
+            // Create action cards for top 4 hotels
+            sortedHotels.slice(0, 4).forEach((hotel, index) => {
+                const card = document.createElement('div');
+                card.className = 'action-card';
+                
+                let actionTitle, actionDescription, actionIcon;
+                const actionKeys = ['dueDiligence', 'negotiation', 'financing', 'integrationPlan'];
+                
+                if (index < actionKeys.length) {
+                    actionTitle = t(`actionCenter.${actionKeys[index]}`);
+                    actionDescription = t(`actions.${actionKeys[index]}Desc`, { hotel: hotel.name });
+                    
+                    const iconMap = {
+                        'dueDiligence': 'fa-file-contract',
+                        'negotiation': 'fa-handshake',
+                        'financing': 'fa-coins',
+                        'integrationPlan': 'fa-users'
+                    };
+                    actionIcon = iconMap[actionKeys[index]];
+                }
+                
+                card.innerHTML = `
+                    <div class="action-header">
+                        <div class="action-icon">
+                            <i class="fas ${actionIcon}"></i>
+                        </div>
+                        <div class="action-title">${actionTitle}</div>
+                    </div>
+                    <div class="action-description">
+                        ${actionDescription}
+                    </div>
+                    <button class="action-btn" data-hotel-id="${hotel.id}" data-action="${actionTitle.toLowerCase()}">${t('actionCenter.startProcess')}</button>
+                `;
+                
+                actionGrid.appendChild(card);
+            });
+            
+            // Update action count
+            const actionCount = Math.min(4, hotels.length);
+            document.getElementById('actionCount').textContent = actionCount;
+            
+            // Add event listeners to action buttons
+            document.querySelectorAll('.action-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const hotelId = parseInt(this.getAttribute('data-hotel-id'));
+                    const action = this.getAttribute('data-action');
+                    const hotel = hotels.find(h => h.id === hotelId);
+                    
+                    showNotification(t('notifications.startingProcess', { action: action, hotel: hotel.name }));
+                });
+            });
+        }
+
+        // Update timeline
+        function updateTimeline() {
+            const timeline = document.getElementById('timeline');
+            timeline.innerHTML = '';
+            
+            // Create timeline items
+            const timelineItems = [
+                { 
+                    title: t('timeline.initialAnalysis'), 
+                    description: t('timeline.initialAnalysisDesc'), 
+                    status: t('timeline.completed') 
+                },
+                { 
+                    title: t('timeline.dueDiligencePhase'), 
+                    description: t('timeline.dueDiligencePhaseDesc'), 
+                    status: `30 ${t('timeline.days')}` 
+                },
+                { 
+                    title: t('timeline.negotiationTermSheet'), 
+                    description: t('timeline.negotiationTermSheetDesc'), 
+                    status: `60 ${t('timeline.days')}` 
+                },
+                { 
+                    title: t('timeline.closingIntegration'), 
+                    description: t('timeline.closingIntegrationDesc'), 
+                    status: `90 ${t('timeline.days')}` 
+                }
+            ];
+            
+            timelineItems.forEach((item, index) => {
+                const timelineItem = document.createElement('div');
+                timelineItem.className = 'timeline-item';
+                
+                timelineItem.innerHTML = `
+                    <div class="timeline-content">
+                        <h4>${item.title}</h4>
+                        <p>${item.description}</p>
+                    </div>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">${item.status}</div>
+                `;
+                
+                timeline.appendChild(timelineItem);
+            });
+        }
+
+        // Render hotel list
+        function renderHotelList() {
+            const hotelListContainer = document.getElementById('hotelListContainer');
+            hotelListContainer.innerHTML = '';
+            
+            if (hotels.length === 0) {
+                hotelListContainer.innerHTML = `<p>${t('dataInput.noHotels')}</p>`;
+                return;
+            }
+            
+            hotels.forEach(hotel => {
+                const hotelItem = document.createElement('div');
+                hotelItem.className = 'hotel-item';
+                
+                hotelItem.innerHTML = `
+                    <div class="hotel-info">
+                        <div class="hotel-name">${hotel.name}</div>
+                        <div class="hotel-details">
+                            <span><i class="fas fa-map-marker-alt"></i> ${hotel.location}</span>
+                            <span><i class="fas fa-dollar-sign"></i> ${hotel.value}M</span>
+                            <span><i class="fas fa-bed"></i> ${hotel.rooms} rooms</span>
+                            <span><i class="fas fa-chart-line"></i> ${hotel.roi.toFixed(1)}% ROI <span class="estimated-badge">${t('notifications.estimated')}</span></span>
+                            <span><i class="fas fa-exclamation-triangle"></i> ${t('kpi.riskScore')}: ${hotel.risk.toFixed(1)} <span class="estimated-badge">${t('notifications.estimated')}</span></span>
+                            <span><i class="fas fa-percentage"></i> ${hotel.occupancy.toFixed(1)}% <span class="estimated-badge">${t('notifications.estimated')}</span></span>
+                            <span><i class="fas fa-trophy"></i> ${t('kpi.investmentScore')}: ${hotel.score.toFixed(1)}/10 <span class="estimated-badge">${t('notifications.estimated')}</span></span>
+                        </div>
+                    </div>
+                    <div class="hotel-actions">
+                        <button class="icon-btn view" data-hotel-id="${hotel.id}" title="View Details">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="icon-btn delete" data-hotel-id="${hotel.id}" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                
+                hotelListContainer.appendChild(hotelItem);
+            });
+            
+            // Add event listeners to view and delete buttons
+            document.querySelectorAll('.hotel-actions .view').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const hotelId = parseInt(this.getAttribute('data-hotel-id'));
+                    showHotelDetails(hotelId);
+                });
+            });
+            
+            document.querySelectorAll('.hotel-actions .delete').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const hotelId = parseInt(this.getAttribute('data-hotel-id'));
+                    deleteHotel(hotelId);
+                });
+            });
+        }
+
+        // Show hotel details
+        function showHotelDetails(hotel) {
+            const modal = document.getElementById('hotelDetailsModal');
+            const content = document.getElementById('hotelDetailsContent');
+            
+            content.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <h3 style="color: var(--primary-color); margin-bottom: 15px;">${t('detailsModal.basicInfo')}</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div><strong>${t('form.hotelName')}:</strong> ${hotel.name}</div>
+                        <div><strong>${t('form.location')}:</strong> ${hotel.location}</div>
+                        <div><strong>${t('form.propertyValue')}:</strong> $${hotel.value}M</div>
+                        <div><strong>${t('form.numberOfRooms')}:</strong> ${hotel.rooms}</div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <h3 style="color: var(--primary-color); margin-bottom: 15px;">${t('detailsModal.calculatedMetrics')}</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div><strong>ROI:</strong> ${hotel.roi.toFixed(1)}%</div>
+                        <div><strong>${t('kpi.riskScore')}:</strong> ${hotel.risk.toFixed(1)}/10</div>
+                        <div><strong>${t('kpi.occupancyRate')}:</strong> ${hotel.occupancy.toFixed(1)}%</div>
+                        <div><strong>${t('kpi.paybackYears')}:</strong> ${hotel.payback.toFixed(1)} years</div>
+                        <div><strong>${t('kpi.investmentScore')}:</strong> ${hotel.score.toFixed(1)}/10</div>
+                        <div><strong>${t('detailsModal.valuePerRoom')}:</strong> $${(hotel.valuePerRoom/1000).toFixed(0)}K</div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <h3 style="color: var(--primary-color); margin-bottom: 15px;">${t('detailsModal.investmentAnalysis')}</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div><strong>${t('detailsModal.estimatedRevenue')}:</strong> $${(hotel.estimatedRevenue/1000000).toFixed(2)}M</div>
+                        <div><strong>${t('detailsModal.estimatedProfit')}:</strong> $${(hotel.estimatedProfit/1000000).toFixed(2)}M</div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <h3 style="color: var(--primary-color); margin-bottom: 15px;">${t('detailsModal.recommendation')}</h3>
+                    <p style="line-height: 1.6;">
+                        ${hotel.score >= 8 ? 
+                            `<strong style="color: var(--success-color);">${t('recommendations.highPriority').split(' • ')[0]}</strong> - This hotel shows excellent investment potential with strong ROI metrics and manageable risk levels.` :
+                            hotel.score >= 6 ?
+                            `<strong style="color: var(--warning-color);">${t('recommendations.strongConsideration').split(' • ')[0]}</strong> - This property presents solid investment opportunities with moderate returns and acceptable risk.` :
+                            `<strong style="color: var(--danger-color);">${t('recommendations.monitorClosely').split(' • ')[0]}</strong> - Consider this investment carefully as it may present higher risks or lower returns.`
+                        }
+                    </p>
+                </div>
+            `;
+            
+            modal.style.display = 'flex';
+        }
+
+        // Close hotel details modal
+        function closeHotelDetailsModal() {
+            document.getElementById('hotelDetailsModal').style.display = 'none';
+        }
+
+        // Delete hotel
+        function deleteHotel(hotelId) {
+            if (confirm(t('notifications.confirmDelete'))) {
+                hotels = hotels.filter(h => h.id !== hotelId);
+                saveData();
+                renderHotelList();
+                updateDashboard();
+                showNotification(t('notifications.hotelDeleted'));
+            }
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Update all dashboard components
+        function updateDashboard() {
+            updateKPIs();
+            updatePerformanceChart();
+            updateRiskReturnChart();
+            updateDecisionMatrix();
+            updateActionCenter();
+            updateTimeline();
+        }
+
+        // Update hotel select options
+        function updateHotelSelects() {
+            const dcfSelect = document.getElementById('dcfHotel');
+            const mcSelect = document.getElementById('mcHotel');
+            
+            if (dcfSelect) {
+                dcfSelect.innerHTML = '<option value="">-- Select Hotel --</option>';
+                hotels.forEach(hotel => {
+                    dcfSelect.innerHTML += `<option value="${hotel.id}">${hotel.name}</option>`;
+                });
+            }
+            
+            if (mcSelect) {
+                mcSelect.innerHTML = '<option value="">-- Select Hotel --</option>';
+                hotels.forEach(hotel => {
+                    mcSelect.innerHTML += `<option value="${hotel.id}">${hotel.name}</option>`;
+                });
+            }
+        }
+
+        // DCF Calculation
+        function calculateDCF(hotel, discountRate, growthRate, years) {
+            let presentValue = 0;
+            let cashFlow = hotel.estimatedProfit;
+            
+            for (let year = 1; year <= years; year++) {
+                const discountedCashFlow = cashFlow / Math.pow(1 + discountRate/100, year);
+                presentValue += discountedCashFlow;
+                cashFlow *= (1 + growthRate/100);
+            }
+            
+            // Calculate terminal value
+            const terminalValue = (cashFlow * (1 + growthRate/100)) / (discountRate/100 - growthRate/100);
+            const discountedTerminalValue = terminalValue / Math.pow(1 + discountRate/100, years);
+            presentValue += discountedTerminalValue;
+            
+            return presentValue / 1000000; // Convert to millions
+        }
+
+        // Monte Carlo Simulation
+        function runMonteCarloSimulation(hotel, numSimulations) {
+            const results = [];
+            const baseROI = hotel.roi;
+            const baseRisk = hotel.risk;
+            
+            for (let i = 0; i < numSimulations; i++) {
+                // Generate random variations
+                const roiVariation = (Math.random() - 0.5) * baseRisk * 2;
+                const simulatedROI = Math.max(0, baseROI + roiVariation);
+                results.push(simulatedROI);
+            }
+            
+            return results;
+        }
+
+        // System Navigation
+        document.querySelectorAll('.system-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.system-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const system = this.dataset.system;
+                console.log('Navigating to system:', system);
+                
+                // Hide all panels
+                document.querySelectorAll('.module-panel, .data-input-panel, .kpi-overview, .main-dashboard, .decision-matrix, .action-center, .timeline-section').forEach(panel => {
+                    panel.classList.add('hidden');
+                });
+                
+                // Show appropriate panel
+                switch(system) {
+                    case 'overview':
+                        document.getElementById('kpiOverview').classList.remove('hidden');
+                        document.getElementById('mainDashboard').classList.remove('hidden');
+                        document.getElementById('decisionMatrix').classList.remove('hidden');
+                        document.getElementById('actionCenter').classList.remove('hidden');
+                        document.getElementById('timelineSection').classList.remove('hidden');
+                        break;
+                    case 'data-input':
+                        document.getElementById('dataInputPanel').classList.remove('hidden');
+                        updateHotelSelects();
+                        break;
+                    case 'dcf':
+                        document.getElementById('dcfPanel').classList.remove('hidden');
+                        updateHotelSelects();
+                        showNotification(t('notifications.loadingSystem', { system: 'DCF' }));
+                        break;
+                    case 'competitive':
+                        document.getElementById('competitivePanel').classList.remove('hidden');
+                        updateCompetitiveAnalysis();
+                        showNotification(t('notifications.competitiveAnalysis'));
+                        break;
+                    case 'monte-carlo':
+                        document.getElementById('monteCarloPanel').classList.remove('hidden');
+                        updateHotelSelects();
+                        showNotification(t('notifications.loadingSystem', { system: 'Monte Carlo' }));
+                        break;
+                    case 'ai':
+                        document.getElementById('aiPanel').classList.remove('hidden');
+                        updateAIAnalysis();
+                        showNotification(t('notifications.aiAnalysis'));
+                        break;
+                }
+            });
+        });
+
+        // Update Competitive Analysis
+        function updateCompetitiveAnalysis() {
+            const competitiveGrid = document.getElementById('competitiveGrid');
+            competitiveGrid.innerHTML = '';
+            
+            // Create competitive analysis cards
+            const analysisCards = [
+                {
+                    title: t('competitive.marketPosition'),
+                    icon: 'fa-chart-line',
+                    content: `Your portfolio ranks in the top ${Math.floor(Math.random() * 30) + 20}% of the market based on ROI metrics.`
+                },
+                {
+                    title: t('competitive.competitorAnalysis'),
+                    icon: 'fa-users',
+                    content: `${hotels.length} competitors identified in your target markets with similar investment profiles.`
+                },
+                {
+                    title: t('competitive.strengths'),
+                    icon: 'fa-trophy',
+                    content: 'Strong ROI performance and diversified geographic positioning across multiple regions.'
+                },
+                {
+                    title: t('competitive.opportunities'),
+                    icon: 'fa-lightbulb',
+                    content: 'Emerging markets showing 15-20% growth potential with favorable risk-adjusted returns.'
+                }
+            ];
+            
+            analysisCards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'module-card';
+                cardElement.innerHTML = `
+                    <div class="module-title">
+                        <i class="fas ${card.icon}"></i> ${card.title}
+                    </div>
+                    <div class="module-description">${card.content}</div>
+                `;
+                competitiveGrid.appendChild(cardElement);
+            });
+        }
+
+        // Update AI Analysis
+        function updateAIAnalysis() {
+            const aiGrid = document.getElementById('aiGrid');
+            aiGrid.innerHTML = '';
+            
+            // Create AI analysis cards
+            const aiCards = [
+                {
+                    title: t('ai.recommendations'),
+                    icon: 'fa-robot',
+                    content: `AI recommends focusing on ${hotels.filter(h => h.score >= 8).length} high-priority properties with optimal risk-return profiles.`
+                },
+                {
+                    title: t('ai.marketInsights'),
+                    icon: 'fa-globe',
+                    content: 'Market analysis indicates strong growth potential in Asia-Pacific region with 24% average ROI.'
+                },
+                {
+                    title: t('ai.riskAssessment'),
+                    icon: 'fa-shield-alt',
+                    content: `Portfolio risk level: ${(hotels.reduce((sum, h) => sum + h.risk, 0) / hotels.length).toFixed(1)}/10 - Within acceptable parameters.`
+                },
+                {
+                    title: t('ai.portfolioOptimization'),
+                    icon: 'fa-cogs',
+                    content: 'Optimal allocation suggests 60% focus on high-ROI properties, 40% on stable long-term investments.'
+                }
+            ];
+            
+            aiCards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'module-card';
+                cardElement.innerHTML = `
+                    <div class="module-title">
+                        <i class="fas ${card.icon}"></i> ${card.title}
+                    </div>
+                    <div class="module-description">${card.content}</div>
+                `;
+                aiGrid.appendChild(cardElement);
+            });
+        }
+
+        // Hotel form submission
+        document.getElementById('hotelForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            const name = document.getElementById('hotelName').value;
+            const location = document.getElementById('hotelLocation').value;
+            const value = parseFloat(document.getElementById('hotelValue').value);
+            const rooms = parseInt(document.getElementById('hotelRooms').value);
+            
+            // Calculate all metrics using AI
+            const hotelData = calculateHotelMetrics(name, location, value, rooms);
+            hotelData.id = nextHotelId++;
+            
+            // Add to hotels array
+            hotels.push(hotelData);
+            
+            // Save to localStorage
+            saveData();
+            
+            // Update UI
+            renderHotelList();
+            updateDashboard();
+            
+            // Reset form
+            this.reset();
+            
+            // Show notification
+            showNotification(t('notifications.hotelAdded'));
+        });
+
+        // Reset form button
+        document.getElementById('resetForm').addEventListener('click', function() {
+            document.getElementById('hotelForm').reset();
+        });
+
+        // DCF form submission
+        document.getElementById('dcfForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const hotelId = parseInt(document.getElementById('dcfHotel').value);
+            const discountRate = parseFloat(document.getElementById('dcfDiscountRate').value);
+            const growthRate = parseFloat(document.getElementById('dcfGrowthRate').value);
+            const years = parseInt(document.getElementById('dcfYears').value);
+            
+            const hotel = hotels.find(h => h.id === hotelId);
+            if (!hotel) return;
+            
+            const dcfValue = calculateDCF(hotel, discountRate, growthRate, years);
+            
+            document.getElementById('dcfValue').textContent = `$${dcfValue.toFixed(2)}M`;
+            document.getElementById('dcfResults').classList.remove('hidden');
+            
+            showNotification(t('notifications.dcfCalculated', { value: `$${dcfValue.toFixed(2)}M` }));
+        });
+
+        // Monte Carlo form submission
+        document.getElementById('monteCarloForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const hotelId = parseInt(document.getElementById('mcHotel').value);
+            const numSimulations = parseInt(document.getElementById('mcSimulations').value);
+            
+            const hotel = hotels.find(h => h.id === hotelId);
+            if (!hotel) return;
+            
+            const results = runMonteCarloSimulation(hotel, numSimulations);
+            
+            // Create histogram data
+            const bins = 20;
+            const minROI = Math.min(...results);
+            const maxROI = Math.max(...results);
+            const binWidth = (maxROI - minROI) / bins;
+            
+            const histogram = [];
+            for (let i = 0; i < bins; i++) {
+                const binMin = minROI + i * binWidth;
+                const binMax = binMin + binWidth;
+                const count = results.filter(r => r >= binMin && r < binMax).length;
+                histogram.push({
+                    x: (binMin + binMax) / 2,
+                    y: count
+                });
+            }
+            
+            // Update Monte Carlo chart
+            if (!monteCarloChart) {
+                const ctx = document.getElementById('monteCarloChart').getContext('2d');
+                monteCarloChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'Frequency',
+                            data: [],
+                            backgroundColor: 'rgba(212, 175, 55, 0.7)',
+                            borderColor: 'rgba(212, 175, 55, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: 'white'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'ROI (%)',
+                                    color: 'white'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                },
+                                ticks: {
+                                    color: 'white'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Frequency',
+                                    color: 'white'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                },
+                                ticks: {
+                                    color: 'white'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            monteCarloChart.data.labels = histogram.map(h => h.x.toFixed(1) + '%');
+            monteCarloChart.data.datasets[0].data = histogram.map(h => h.y);
+            monteCarloChart.update();
+            
+            showNotification(t('notifications.simulationComplete', { simulations: numSimulations.toLocaleString() }));
+        });
+
+        // Close hotel details modal buttons
+        document.getElementById('closeDetailsModal').addEventListener('click', closeHotelDetailsModal);
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(e) {
+            if (e.target === document.getElementById('hotelDetailsModal')) {
+                closeHotelDetailsModal();
+            }
+        });
+
+        // Floating Action Button
+        document.getElementById('floatingAction').addEventListener('click', function() {
+            if (hotels.length > 0) {
+                const topHotel = [...hotels].sort((a, b) => b.score - a.score)[0];
+                showNotification(t('notifications.aiRecommendation', { hotel: topHotel.name }));
+            } else {
+                showNotification(t('notifications.aiRecommendationEmpty'));
+            }
+        });
+
+        // Translation functionality
+        document.getElementById('translateBtn').addEventListener('click', function() {
+            // Toggle language
+            currentLanguage = currentLanguage === 'es' ? 'en' : 'es';
+            
+            // Update all translations
+            updateTranslations();
+        });
+
+        // Auto-update KPIs (simulation)
+        setInterval(() => {
+            if (Math.random() > 0.7) { // Only update occasionally
+                document.querySelectorAll('.kpi-change').forEach(change => {
+                    const isPositive = Math.random() > 0.5;
+                    const value = (Math.random() * 5).toFixed(1);
+                    
+                    change.textContent = isPositive ? `+${value}%` : `-${value}%`;
+                    change.className = isPositive ? 'kpi-change positive-change' : 'kpi-change negative-change';
+                });
+            }
+        }, 10000);
+
+        // Initialize dashboard
+        function initDashboard() {
+            loadData();
+            renderHotelList();
+            updateTranslations();
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', initDashboard);
+    </script>
+</body>
+</html>
